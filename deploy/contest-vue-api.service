@@ -1,0 +1,16 @@
+[Unit]
+Description=Contest Vue FastAPI API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/contest-vue/current/backend
+EnvironmentFile=-/etc/contest-vue/env
+Environment=CONTEST_DATA_DIR=/opt/contest-vue/data
+ExecStart=/opt/contest-vue/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 18083 --workers 1
+Restart=always
+RestartSec=2
+User=root
+
+[Install]
+WantedBy=multi-user.target
