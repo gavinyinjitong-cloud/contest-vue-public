@@ -94,6 +94,7 @@ class FullFlowTest(unittest.TestCase):
         self.assertEqual(len(self._active()), 2)
 
         self._rush_round(5)
+        # 抢答竞速不是结算点，完成后由主控直接推进到实操
         s.advance_stage()
         self.assertEqual(s.stage().id, "practical")
         for tid in [t["id"] for t in self._active()]:

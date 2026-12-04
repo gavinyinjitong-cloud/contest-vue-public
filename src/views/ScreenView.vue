@@ -251,7 +251,7 @@ function practiceQuestionOf(team) {
         <header class="bs-settle-head">
           <p class="bs-kicker">{{ store.settlement.final ? 'FINAL RESULT' : 'ROUND RESULT' }}</p>
           <h2>{{ store.settlement.final ? '最终成绩' : `${store.settlement.stageName} · 结算` }}</h2>
-          <p>{{ store.settlement.final ? '金奖 / 银奖 / 铜奖已产生' : '按累计总分排序，末位淘汰' }}</p>
+          <p>{{ store.settlement.final ? '金奖 / 银奖 / 铜奖已产生' : store.settlement.stageKey === 'rush2' ? '按累计总分排序，前 2 队进入实操；本轮不淘汰' : '按累计总分排序，末位淘汰' }}</p>
         </header>
         <div class="bs-settle-list">
           <div
@@ -292,6 +292,15 @@ function practiceQuestionOf(team) {
             <h3>{{ transitionTeams[1].name }}</h3>
             <b class="num">0</b>
             <small>比分重置</small>
+          </div>
+        </div>
+        <div v-if="store.settlement.rows?.length" class="bs-transition-ranking">
+          <p>当前排名</p>
+          <div v-for="row in store.settlement.rows" :key="row.teamId" class="bs-transition-rank-row" :class="{ 'is-out': row.out && !store.settlement.final }">
+            <span class="rank num">{{ pad(row.rank) }}</span>
+            <span class="name">{{ row.name }}</span>
+            <span class="score num">{{ row.total == null ? '—' : row.total }}</span>
+            <span class="state">{{ row.award || (row.out ? '淘汰' : '晋级') }}</span>
           </div>
         </div>
         <div class="bs-transition-wait"><i></i>等待主控推送下一环节</div>
@@ -3946,6 +3955,61 @@ function practiceQuestionOf(team) {
   font-family: var(--font-num);
   font-size: clamp(36px, 3vw, 52px);
   font-weight: 600;
+}
+
+.bs-transition-ranking {
+  width: min(960px, 100%);
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--bs-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  text-align: left;
+}
+
+.bs-transition-ranking > p {
+  margin-bottom: 6px;
+  color: var(--bs-muted);
+  font-family: var(--font-num);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.bs-transition-rank-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 90px 72px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+  border-top: 1px solid rgba(31, 78, 121, 0.08);
+  font-size: 13px;
+}
+
+.bs-transition-rank-row .rank {
+  color: var(--bs-muted);
+}
+
+.bs-transition-rank-row .name {
+  color: var(--bs-ink);
+  font-weight: 600;
+}
+
+.bs-transition-rank-row .score {
+  color: var(--bs-gold);
+  text-align: right;
+}
+
+.bs-transition-rank-row .state {
+  color: var(--bs-muted);
+  text-align: right;
+}
+
+.bs-transition-rank-row.is-out {
+  opacity: 0.55;
+}
+
+.bs-transition-rank-row.is-out .state {
+  color: #c0392b;
 }
 
 .bs-transition-wait {
