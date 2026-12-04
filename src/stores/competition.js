@@ -1097,9 +1097,11 @@ export const useCompetitionStore = defineStore('competition', {
     /* ========== 评分 ========== */
     setJudgeScore(stageKey, teamId, judgeId, dims) {
       if (!Array.isArray(dims) || dims.length < 3) return false
+      const key = `${stageKey}:${teamId}:${judgeId}`
+      if (Array.isArray(this.judgeScores[key])) return false
       const maxes = [40, 35, 25]
       const values = dims.slice(0, 3).map((v, i) => clamp(Math.round(Number(v) || 0), 0, maxes[i]))
-      this.judgeScores[`${stageKey}:${teamId}:${judgeId}`] = values
+      this.judgeScores[key] = values
       return true
     },
 

@@ -122,8 +122,8 @@ async function resetEvent() {
   if (!ok) return
   const result = await store.resetEvent()
   if (result === false) return
-  router.push('/admin/setup')
-  toast('比赛已重制，已回到赛事准备', 'success')
+  // 强制整页重载，避免旧页面继续显示已清空的分数/评分
+  window.location.assign('/admin/setup')
 }
 
 function simulateMust() {

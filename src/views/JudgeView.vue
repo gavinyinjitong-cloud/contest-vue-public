@@ -33,16 +33,7 @@ const dims = ref([32, 28, 20])
 
 const judge = computed(() => store.judgeById(judgeId.value) || auth.user || store.judges[0])
 const stage = computed(() => store.stage)
-const manualTarget = ref(null)
-const currentTarget = computed(() => store.currentJudgeTeam)
-const target = computed(() => manualTarget.value || currentTarget.value)
-const scoredTeams = computed(() => {
-  const key = stage.value.key
-  const queue = key === 'case' ? store.case.queue : key === 'practice' ? store.practice.queue : key === 'practical' ? store.practical.queue : []
-  return queue
-    .map((id) => store.teamById(id))
-    .filter((team) => team && store.judgeDims(key, team.id, judgeId.value))
-})
+const target = computed(() => store.currentJudgeTeam)
 const targetTeam = computed(() => (target.value ? store.teamById(target.value) : null))
 
 const isScoringStage = computed(() => ['case', 'practice', 'practical'].includes(stage.value.key))
@@ -117,10 +108,6 @@ function loadDims() {
 }
 
 watch([() => target.value, () => judgeId.value, () => stage.value.key], loadDims, { immediate: true })
-watch(() => stage.value.key, () => { manualTarget.value = null })
-watch(scoredTeams, (teams) => {
-  if (manualTarget.value && !teams.some((t) => t.id === manualTarget.value)) manualTarget.value = null
-})
 
 function logout() {
   auth.logout()
@@ -129,7 +116,7 @@ function logout() {
 }
 
 async function submitScore() {
-  if (!target.value) return
+  if (!target.value || isSaved.value) return
   const values = dims.value.map((v) => Number(v))
   const maxes = SCORE_DIMENSIONS.map((dim) => dim.max)
   if (values.some((v, i) => Number.isNaN(v) || v < 0 || v > maxes[i])) {
@@ -138,7 +125,7 @@ async function submitScore() {
   }
   const result = await store.setJudgeScore(stage.value.key, target.value, judgeId.value, values)
   if (result === false) return
-  toast(isSaved.value ? '评分已更新' : '评分已提交，等待其他裁判', 'success')
+  toast('评分已提交，提交后不可修改', 'success')
   loadDims()
 }
 
@@ -257,13 +244,7 @@ function resetDefault() {
       <section v-else-if="!target" class="state-panel">
         <Clock3 class="state-icon" />
         <h2>{{ waitingText }}</h2>
-        <p v-if="!scoredTeams.length">裁判端只显示当前正在判分的队伍。</p>
-        <p v-else>本环节你已评过的队伍仍可修改，选择后提交即可，直到主控结算本环节。</p>
-        <div v-if="scoredTeams.length" class="row" style="flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px">
-          <button v-for="team in scoredTeams" :key="team.id" type="button" class="btn btn-sm" @click="manualTarget = team.id">
-            修改 {{ team.name }} 的评分
-          </button>
-        </div>
+        <p>裁判端只显示当前正在判分的队伍。</p>
       </section>
 
       <div v-else class="judge-layout" :class="{ 'is-practical': stage.key === 'practical' }">
@@ -327,14 +308,6 @@ function resetDefault() {
               <span class="avg num">{{ myScore }}<small>本裁判得分</small></span>
             </div>
 
-            <label v-if="scoredTeams.length || currentTarget" class="field judge-team-select">
-              <span class="field-label">评分队伍</span>
-              <select v-model="manualTarget" class="select">
-                <option :value="null">{{ currentTarget ? `当前：${store.teamById(currentTarget)?.name}` : '当前无评分队伍' }}</option>
-                <option v-for="team in scoredTeams" :key="team.id" :value="team.id">修改已评：{{ team.name }}</option>
-              </select>
-            </label>
-
             <div class="dim-list">
               <div v-for="(dim, index) in SCORE_DIMENSIONS" :key="dim.key" class="dim">
                 <div class="dim-head">
@@ -350,25 +323,26 @@ function resetDefault() {
                     min="0"
                     :max="dim.max"
                     inputmode="numeric"
+                    :disabled="isSaved"
                   />
                 </div>
-                <input v-model.number="dims[index]" class="range" type="range" min="0" :max="dim.max" step="1" :aria-label="dim.label" />
+                <input v-model.number="dims[index]" class="range" type="range" min="0" :max="dim.max" step="1" :aria-label="dim.label" :disabled="isSaved" />
               </div>
             </div>
 
             <div class="score-actions">
-              <button type="button" class="btn btn-primary btn-lg btn-block" @click="submitScore">
-                <Save class="icon" />{{ isSaved ? '更新评分' : '确认提交评分' }}
+              <button type="button" class="btn btn-primary btn-lg btn-block" :disabled="isSaved" @click="submitScore">
+                <Save class="icon" />{{ isSaved ? '评分已提交' : '确认提交评分' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-block btn-sm" @click="resetDefault">
+              <button v-if="!isSaved" type="button" class="btn btn-ghost btn-block btn-sm" @click="resetDefault">
                 <RefreshCw class="icon" />恢复默认 80 分（32+28+20）
               </button>
             </div>
 
             <div class="saved-hint">
               <CheckCircle2 v-if="isSaved" class="icon ok" />
-              <span v-if="isSaved">已提交，可在主控进入下一队前修改。</span>
-              <span v-else>提交后仍可修改，直到主控切换下一队。</span>
+              <span v-if="isSaved">评分已提交，提交后不可修改。</span>
+              <span v-else>提交后不可修改，请确认三个维度分数。</span>
             </div>
           </div>
         </aside>
@@ -721,14 +695,6 @@ function resetDefault() {
   color: var(--muted) !important;
   font-size: 12.5px !important;
   line-height: 1.7;
-}
-
-.judge-team-select {
-  margin: 0 0 10px;
-}
-
-.judge-team-select .select {
-  width: 100%;
 }
 
 .judge-layout {

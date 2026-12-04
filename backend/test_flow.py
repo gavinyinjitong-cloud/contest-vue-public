@@ -14,7 +14,7 @@ os.environ["CONTEST_DB_URL"] = f"sqlite:///{DB_FILE}"
 
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.seed import seed_database  # noqa: E402
-from app.service import CompetitionService  # noqa: E402
+from app.service import CompetitionError, CompetitionService  # noqa: E402
 
 
 class FullFlowTest(unittest.TestCase):
@@ -64,6 +64,9 @@ class FullFlowTest(unittest.TestCase):
             s.oral_draw("case", tid, None)
             s.oral_start("case", tid)
             s.oral_submit("case", tid)
+            s.set_judge_score("case", tid, "judge1", [30, 25, 20])
+            with self.assertRaises(CompetitionError):
+                s.set_judge_score("case", tid, "judge1", [31, 25, 20])
             s.simulate_judges("case", tid)
             s.oral_next("case")
         self.assertTrue(s.can_settle())
@@ -108,6 +111,10 @@ class FullFlowTest(unittest.TestCase):
         s.reveal_settlement()
         s.push_after_settlement()
         self.assertTrue(s.payload["event"]["finished"])
+
+        s.reset_event()
+        self.assertEqual(s.payload["judgeScores"], {})
+        self.assertTrue(all(v is None for t in s.payload["teams"] for v in t["scores"].values()))
 
 
 if __name__ == "__main__":

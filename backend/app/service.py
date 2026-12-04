@@ -691,8 +691,9 @@ class CompetitionService:
         target = self.judge_target()
         key = f"{stage_key}:{team_id}:{judge_id}"
         existing = self.payload.get("judgeScores", {}).get(key)
-        # 当前队伍可评分；已经提交过的队伍在主控推进后仍可修改，直到本环节结算
-        if target != team_id and not isinstance(existing, list):
+        if isinstance(existing, list):
+            raise CompetitionError("该队评分已提交，不能修改")
+        if target != team_id:
             raise CompetitionError("当前不是该队评分")
         if len(dims) < 3:
             raise CompetitionError("需要三个维度")
