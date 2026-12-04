@@ -19,6 +19,10 @@ function syncQuestions(questions) {
 
 function hydrate(store, snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return
+  // HTTP 动作响应可能晚于 WebSocket 快照到达；旧 rev 不能覆盖新状态
+  const incomingRev = Number(snapshot.rev)
+  const currentRev = Number(store.rev)
+  if (Number.isFinite(incomingRev) && Number.isFinite(currentRev) && incomingRev < currentRev) return
   syncQuestions(snapshot.questions)
   const { serverNow, ...rest } = snapshot
   if (serverNow) store.serverOffset = serverNow - Date.now()

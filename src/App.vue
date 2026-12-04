@@ -31,8 +31,14 @@ async function syncServer() {
   }
 }
 
+function handleVisibility() {
+  // 无痕/多窗口测试时后台页会被浏览器节流，切回前台立即补拉最新状态
+  if (!document.hidden && API_MODE) syncServer()
+}
+
 onMounted(() => {
   auth.restore()
+  document.addEventListener('visibilitychange', handleVisibility)
   if (API_MODE) {
     syncServer()
     timer = window.setInterval(() => {
@@ -50,6 +56,7 @@ watch(
 )
 
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', handleVisibility)
   if (timer) window.clearInterval(timer)
   disconnectSocket()
 })
